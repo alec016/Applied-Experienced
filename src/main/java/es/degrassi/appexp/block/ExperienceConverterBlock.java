@@ -5,6 +5,7 @@ import appeng.blockentity.ServerTickingBlockEntity;
 import appeng.menu.locator.MenuLocators;
 import es.degrassi.appexp.block.entity.ExperienceConverterEntity;
 import es.degrassi.appexp.definition.AExpComponents;
+import es.degrassi.appexp.definition.AExpConfig;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -73,20 +74,21 @@ public class ExperienceConverterBlock extends Block implements EntityBlock {
   @Override
   protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
     if (level.isClientSide) return ItemInteractionResult.sidedSuccess(true);
+    long amount = AExpConfig.get().XP_BOTTLE_XP_AMOUNT.get();
     if (level.getBlockEntity(pos) instanceof ExperienceConverterEntity entity) {
       if (stack.is(Items.GLASS_BOTTLE)) {
-        long extracted = entity.getExperienceTank().extractExperience(0, 7, true);
+        long extracted = entity.getExperienceTank().extractExperience(0, amount, true);
         if (extracted == 7) {
-          entity.getExperienceTank().extractExperience(0, 7, false);
+          entity.getExperienceTank().extractExperience(0, amount, false);
           stack.consume(1, player);
           player.getInventory().placeItemBackInInventory(new ItemStack(Items.EXPERIENCE_BOTTLE));
           return ItemInteractionResult.CONSUME;
         }
         return ItemInteractionResult.FAIL;
       } else if (stack.is(Items.EXPERIENCE_BOTTLE)) {
-        long inserted = entity.getExperienceTank().receiveExperience(0, 7, true);
+        long inserted = entity.getExperienceTank().receiveExperience(0, amount, true);
         if (inserted == 7) {
-          entity.getExperienceTank().receiveExperience(0, 7, false);
+          entity.getExperienceTank().receiveExperience(0, amount, false);
           stack.consume(1, player);
           player.getInventory().placeItemBackInInventory(new ItemStack(Items.GLASS_BOTTLE));
           return ItemInteractionResult.CONSUME;

@@ -39,7 +39,7 @@ public record ExperienceEnergyAdaptor(IExternalPowerSink sink, IActionHost host)
   @Override
   public long getExperience() {
     return getExperienceCapacity()
-        - Math.round(sink.getExternalPowerDemand(PowerUnit.AE, getExperienceCapacity()) / AE_PER_EXPERIENCE);
+        - (long) (sink.getExternalPowerDemand(PowerUnit.AE, getExperienceCapacity() * AE_PER_EXPERIENCE) / AE_PER_EXPERIENCE);
   }
 
   @Override
@@ -60,8 +60,13 @@ public record ExperienceEnergyAdaptor(IExternalPowerSink sink, IActionHost host)
 
   @Override
   public long receiveExperience(int tank, long experience, boolean simulate) {
-    sink.injectExternalPower(PowerUnit.AE, experience * AE_PER_EXPERIENCE, Actionable.ofSimulate(simulate));
-    return Math.min(experience, getExperienceCapacity() - getExperience());
+    double leftover = sink.injectExternalPower(PowerUnit.AE, experience * AE_PER_EXPERIENCE, Actionable.SIMULATE);
+    long accepted = experience - (long) Math.ceil(leftover / AE_PER_EXPERIENCE);
+    if (accepted <= 0) return 0;
+    if (!simulate) {
+      sink.injectExternalPower(PowerUnit.AE, accepted * AE_PER_EXPERIENCE, Actionable.MODULATE);
+    }
+    return accepted;
   }
 
   @Override
@@ -76,8 +81,7 @@ public record ExperienceEnergyAdaptor(IExternalPowerSink sink, IActionHost host)
 
   @Override
   public long receiveExperienceRecipe(int tank, long experience, boolean simulate) {
-    sink.injectExternalPower(PowerUnit.AE, experience * AE_PER_EXPERIENCE, Actionable.ofSimulate(simulate));
-    return Math.min(experience, getExperienceCapacity() - getExperience());
+    return receiveExperience(tank, experience, simulate);
   }
 
   @Override

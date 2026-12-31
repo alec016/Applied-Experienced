@@ -191,31 +191,24 @@ public class ExperienceP2PTunnelPart extends CapabilityP2PTunnelPart<ExperienceP
     private long bufferExperience = 0;
 
     private boolean canAcceptLocalExperience(int tank, long source) {
-      return getLocalExperience() + source < getLocalMaxExperience();
+      return addExperienceRespectingBuffer(tank, source, true) > 0;
     }
 
     private long addExperienceRespectingBuffer(int tank, long amount, boolean simulate) {
-      long experience = 0;
-
       try (var guard = getAdjacentCapability()) {
         var tile = guard.get();
 
         if (tile != null && !(tile instanceof NullExperienceHandler)) {
-          experience += tile.receiveExperienceRecipe(tank, amount, simulate);
-          amount = 0;
+          return tile.receiveExperienceRecipe(tank, amount, simulate);
         }
       }
 
-      // add to buffer only if no machine to add to
-      bufferExperience += amount;
-
-      if (bufferExperience > MAX_BUFFER) {
-        bufferExperience = MAX_BUFFER;
+      long accepted = Math.min(amount, MAX_BUFFER - bufferExperience);
+      if (!simulate) {
+        bufferExperience += accepted;
       }
 
-      experience += bufferExperience;
-
-      return experience;
+      return accepted;
     }
 
     private long getLocalExperience() {
@@ -226,7 +219,7 @@ public class ExperienceP2PTunnelPart extends CapabilityP2PTunnelPart<ExperienceP
 
     private long getLocalMaxExperience() {
       try (var guard = getAdjacentCapability()) {
-        return MAX_BUFFER + guard.get().getExperience();
+        return MAX_BUFFER + guard.get().getExperienceCapacity();
       }
     }
 
@@ -289,42 +282,43 @@ public class ExperienceP2PTunnelPart extends CapabilityP2PTunnelPart<ExperienceP
 
     @Override
     public long extractExperience(int tank, long amount, boolean simulate) {
-      // use buffer first
-      if (bufferExperience >= amount) {
-        bufferExperience -= amount;
-        return 0;
-      } else {
-        bufferExperience = 0;
+      long buffered = Math.min(bufferExperience, amount);
+      if (!simulate) {
+        bufferExperience -= buffered;
+      }
+      if (buffered == amount) {
+        return buffered;
       }
 
       try (var input = getInputCapability()) {
-        var result = input.get().extractExperience(tank, amount, simulate);
+        var result = input.get().extractExperience(tank, amount - buffered, simulate);
 
         if (!simulate) {
           deductEnergyCost((double) result / ExperienceKeyType.TYPE.getAmountPerOperation(), PowerUnit.AE);
         }
 
-        return result;
+        return buffered + result;
       }
     }
 
     @Override
     public long extractExperienceRecipe(int tank, long amount, boolean simulate) {
-      if (bufferExperience >= amount) {
-        bufferExperience -= amount;
-        return 0;
-      } else {
-        bufferExperience = 0;
+      long buffered = Math.min(bufferExperience, amount);
+      if (!simulate) {
+        bufferExperience -= buffered;
+      }
+      if (buffered == amount) {
+        return buffered;
       }
 
       try (var input = getInputCapability()) {
-        var result = input.get().extractExperienceRecipe(tank, amount, simulate);
+        var result = input.get().extractExperienceRecipe(tank, amount - buffered, simulate);
 
         if (!simulate) {
           deductEnergyCost((double) result / ExperienceKeyType.TYPE.getAmountPerOperation(), PowerUnit.AE);
         }
 
-        return result;
+        return buffered + result;
       }
     }
 

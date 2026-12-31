@@ -49,7 +49,7 @@ public class ExperienceAcceptorEntity extends AENetworkedBlockEntity implements 
 
   protected double funnelPowerIntoStorage(double power, Actionable mode) {
     var grid = getMainNode().getGrid();
-    return grid != null ? grid.getEnergyService().injectPower(power, mode) : 0;
+    return grid != null ? grid.getEnergyService().injectPower(power, mode) : power;
   }
 
   @Override

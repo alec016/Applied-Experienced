@@ -78,7 +78,7 @@ public class ExperienceConverterBlock extends Block implements EntityBlock {
     if (level.getBlockEntity(pos) instanceof ExperienceConverterEntity entity) {
       if (stack.is(Items.GLASS_BOTTLE)) {
         long extracted = entity.getExperienceTank().extractExperience(0, amount, true);
-        if (extracted == 7) {
+        if (extracted == amount) {
           entity.getExperienceTank().extractExperience(0, amount, false);
           stack.consume(1, player);
           player.getInventory().placeItemBackInInventory(new ItemStack(Items.EXPERIENCE_BOTTLE));
@@ -87,7 +87,7 @@ public class ExperienceConverterBlock extends Block implements EntityBlock {
         return ItemInteractionResult.FAIL;
       } else if (stack.is(Items.EXPERIENCE_BOTTLE)) {
         long inserted = entity.getExperienceTank().receiveExperience(0, amount, true);
-        if (inserted == 7) {
+        if (inserted == amount) {
           entity.getExperienceTank().receiveExperience(0, amount, false);
           stack.consume(1, player);
           player.getInventory().placeItemBackInInventory(new ItemStack(Items.GLASS_BOTTLE));
